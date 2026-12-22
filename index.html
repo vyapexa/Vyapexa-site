@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VYAPEXA TradeDesk | Export quotes and documents in minutes</title>
+<meta name="description" content="VYAPEXA TradeDesk helps Indian exporters create quotations, estimate charges and prepare export documents in minutes. Early access for India to UAE trade.">
+<meta property="og:title" content="VYAPEXA TradeDesk">
+<meta property="og:description" content="Export quotes, charges and shipping documents in minutes. Built for Indian exporters.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%230B6E69%27/%3E%3Cpath d=%27M14 18l18 30 18-30h-9l-9 16-9-16z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: slim top bar. Logged out: one sign-up / log-in screen with a short pitch beside the form. Logged in: a quote workbench with inputs on the left and a live charges summary on the right. Documents render as white paper on a tinted desk. */
+:root {
+  --bg: #EDF1F4; --surface: #FFFFFF; --ink: #0E1B2C; --muted: #586878; --line: #D6DFE7;
+  --accent: #0B6E69; --accent-ink: #FFFFFF; --accent-soft: #DCF0EE;
+  --warn: #9A5B05; --warn-soft: #FBEED6; --bad: #B42318;
+  --s1: #BFE3DF; --s2: #8CCFC8; --s3: #4DB3AA; --s4: #1F8C85; --s5: #0B5E5A;
+  --paper: #FFFFFF; --paper-ink: #1A2330; --paper-mute: #5E6B7A; --paper-line: #CBD3DC;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1420; --surface: #122030; --ink: #E6EDF4; --muted: #9BADBE; --line: #233446;
+    --accent: #45C5BA; --accent-ink: #06211F; --accent-soft: #103639;
+    --warn: #F0B35A; --warn-soft: #3A2A0F; --bad: #F97066;
+    --s1: #17413F; --s2: #1B5E5B; --s3: #238580; --s4: #33A89F; --s5: #6FD8CF;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-block: 0 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+[hidden] { display: none !important; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 16px 10px; padding-top: max(16px, env(safe-area-inset-top, 0px)); }
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand b { font-family: var(--font-display); font-size: 20px; letter-spacing: 0.08em; }
+.brand span { color: var(--muted); font-size: 13px; }
+.who { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; }
+.who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+.tag { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; background: var(--warn-soft); color: var(--warn); padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 10px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; text-decoration: none; display: inline-block; color: var(--ink); }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+.btn.danger { color: var(--bad); }
+.btn[disabled] { opacity: .6; cursor: default; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+/* auth */
+.auth { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 36px; align-items: start; padding-block: 18px 12px; }
+.pitch h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.08; }
+.pitch p { font-size: 16px; color: var(--muted); max-width: 52ch; margin: 12px 0 0; }
+.pitch ul { margin: 20px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; max-width: 52ch; }
+.pitch li { display: grid; grid-template-columns: 8px 1fr; gap: 12px; }
+.pitch li::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); margin-top: 7px; }
+.pitch li b { display: block; }
+.pitch li span { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.switch { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -4px 0 16px; }
+.switch button { background: none; border: 0; padding: 9px 14px; color: var(--muted); font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.switch button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.err { color: var(--bad); font-size: 13px; margin: 10px 0 0; min-height: 0; }
+.note { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+
+/* fields */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.grid .full { grid-column: 1 / -1; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.field input, .field select, .field textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; width: 100%; min-width: 0; font-size: 16px; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: var(--surface); }
+.field input[readonly] { opacity: .7; }
+.hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; }
+.tabs button { background: none; border: 0; padding: 10px 14px; color: var(--muted); font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs button:hover { color: var(--ink); }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.page-head h2 { font-size: 22px; }
+.page-head p { margin: 2px 0 0; color: var(--muted); }
+.banner { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; font-weight: 500; }
+.banner button { color: inherit; }
+
+/* quote workbench */
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+.form { display: grid; gap: 16px; min-width: 0; }
+fieldset { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; margin: 0; padding: 16px 18px 18px; min-width: 0; }
+legend { font-family: var(--font-display); font-weight: 700; padding: 0 6px; font-size: 15px; }
+.est { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; padding: 12px; background: var(--accent-soft); border-radius: 6px; }
+.est span { color: var(--ink); font-size: 13px; flex: 1 1 220px; min-width: 0; }
+.summary { position: sticky; top: 12px; display: grid; gap: 14px; }
+.total { font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+.sub { color: var(--muted); font-size: 13px; }
+.rows { width: 100%; border-collapse: collapse; }
+.rows td { padding: 6px 0; border-bottom: 1px dashed var(--line); vertical-align: top; }
+.rows td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 12px; }
+.rows tr.sum td { font-weight: 600; border-bottom: 1px solid var(--ink); }
+.rows tr.dim td { color: var(--muted); }
+.bar { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.bar i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+.profit { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; background: var(--accent-soft); border-radius: 6px; padding: 12px 14px; }
+.profit b { color: var(--accent); }
+.profit .warnline { grid-column: 1 / -1; color: var(--warn); font-size: 12px; font-weight: 600; }
+.empty { padding: 8px 0; color: var(--muted); }
+.mbar { display: none; }
+
+/* documents */
+.doc-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.doc-tabs button { border: 1px solid var(--line); background: var(--surface); padding: 7px 14px; border-radius: 99px; cursor: pointer; font-weight: 500; }
+.doc-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.desk { background: color-mix(in srgb, var(--line) 55%, var(--bg)); border-radius: 8px; padding: 20px; overflow-x: auto; margin-top: 14px; }
+.paper { background: var(--paper); color: var(--paper-ink); width: 100%; max-width: 760px; min-width: 560px; margin: 0 auto; padding: 36px 40px; box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.10); font-size: 12.5px; }
+.paper h3 { font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; }
+.paper .mono { font-family: var(--font-mono); font-size: 12px; }
+.ph { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid var(--paper-ink); padding-bottom: 14px; margin-bottom: 16px; }
+.ph .co { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.ph small { color: var(--paper-mute); display: block; line-height: 1.45; }
+.meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 24px; margin-bottom: 16px; }
+.meta h4 { margin: 0 0 3px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper-mute); font-weight: 600; }
+.meta p { margin: 0; }
+.paper table { width: 100%; border-collapse: collapse; margin-block: 8px; }
+.paper th { text-align: left; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--paper-mute); border-bottom: 1px solid var(--paper-ink); padding: 6px; }
+.paper td { padding: 7px 6px; border-bottom: 1px solid var(--paper-line); vertical-align: top; }
+.paper .r { text-align: right; font-variant-numeric: tabular-nums; }
+.paper tr.tot td { font-weight: 700; border-top: 1px solid var(--paper-ink); border-bottom: 0; }
+.paper .terms { margin-top: 14px; display: grid; gap: 3px; color: var(--paper-mute); }
+.paper .terms b { color: var(--paper-ink); }
+.sign { margin-top: 36px; display: flex; justify-content: flex-end; }
+.sign div { border-top: 1px solid var(--paper-ink); padding-top: 4px; width: 220px; text-align: center; font-size: 11px; color: var(--paper-mute); }
+
+/* deals + dashboard */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chips button { border: 1px solid var(--line); background: var(--surface); padding: 5px 12px; border-radius: 99px; cursor: pointer; font-size: 13px; }
+.chips button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tablewrap { overflow-x: auto; }
+table.deals { width: 100%; border-collapse: collapse; min-width: 720px; }
+table.deals th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+table.deals td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.deals .r { text-align: right; font-variant-numeric: tabular-nums; }
+table.deals select { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.mono { font-family: var(--font-mono); font-size: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.tile .k { color: var(--muted); font-size: 12px; }
+.tile .v { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.actions { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.actions li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--accent); }
+.actions li.w { border-left-color: var(--warn); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 6px; z-index: 20; max-width: calc(100vw - 32px); }
+.foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
+.foot a { color: var(--accent); }
+
+@media (max-width: 900px) {
+  .auth { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .bench { grid-template-columns: minmax(0, 1fr); }
+  .summary { position: static; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .mbar { display: flex; position: sticky; bottom: 0; justify-content: space-between; align-items: center; gap: 12px; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); margin-top: 16px; }
+  .mbar .t { font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+}
+@media (max-width: 480px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .paper { padding: 24px 20px; }
+  .brand span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><b>VYAPEXA</b><span>TradeDesk</span></div>
+    <div class="who" id="who" hidden>
+      <b id="who-name"></b>
+      <button class="btn small" id="btn-logout" type="button">Log out</button>
+    </div>
+    <span class="tag" id="tag">Early access</span>
+  </div>
+
+  <!-- AUTH (page 1) -->
+  <main id="auth" hidden>
+    <div class="auth">
+      <div class="pitch">
+        <h1>Export quotes and documents in 10 minutes.</h1>
+        <p>Create your exporter account, then type in your customer and product. VYAPEXA works out the charges, your margin and the buyer's landed cost, and prepares your export documents.</p>
+        <ul>
+          <li><div><b>Charges worked out for you</b><span>Packing, clearance, freight and insurance estimated from your cartons, with room to enter your own rates.</span></div></li>
+          <li><div><b>Three documents from one entry</b><span>Proforma invoice, commercial invoice and packing list with your company details.</span></div></li>
+          <li><div><b>Every deal in one list</b><span>Track quotes from Quoted to Paid and see what needs a follow-up.</span></div></li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="switch" role="tablist" aria-label="Account">
+          <button type="button" role="tab" data-auth="signup">Sign up</button>
+          <button type="button" role="tab" data-auth="login">Log in</button>
+        </div>
+
+        <form id="form-signup" autocomplete="on">
+          <div class="grid">
+            <div class="field"><label for="su-name">Your name</label><input id="su-name" type="text" autocomplete="name" required></div>
+            <div class="field"><label for="su-company">Company name</label><input id="su-company" type="text" autocomplete="organization" required></div>
+            <div class="field"><label for="su-email">Email</label><input id="su-email" type="email" autocomplete="email" inputmode="email" required></div>
+            <div class="field"><label for="su-phone">Phone or WhatsApp</label><input id="su-phone" type="tel" autocomplete="tel" inputmode="tel" required></div>
+            <div class="field"><label for="su-city">City</label><input id="su-city" type="text" autocomplete="address-level2" placeholder="Pune"></div>
+            <div class="field"><label for="su-pass">Password (8 or more characters)</label><input id="su-pass" type="password" autocomplete="new-password" minlength="8" required></div>
+            <div class="field"><label for="su-iec">IEC code (optional)</label><input id="su-iec" type="text" autocapitalize="characters"></div>
+            <div class="field"><label for="su-gst">GSTIN (optional)</label><input id="su-gst" type="text" autocapitalize="characters"></div>
+          </div>
+          <p class="err" id="su-err" role="alert"></p>
+          <button class="btn primary" id="su-btn" type="submit" style="width:100%;margin-top:14px">Create account</button>
+          <p class="note" id="su-note"></p>
+          <p class="note">Already have an account? <button class="link" type="button" data-auth="login">Log in</button></p>
+        </form>
+
+        <form id="form-login" autocomplete="on" hidden>
+          <div class="grid">
+            <div class="field full"><label for="li-email">Email</label><input id="li-email" type="email" autocomplete="email" inputmode="email" required></div>
+            <div class="field full"><label for="li-pass">Password</label><input id="li-pass" type="password" autocomplete="current-password" required></div>
+          </div>
+          <p class="err" id="li-err" role="alert"></p>
+          <button class="btn primary" id="li-btn" type="submit" style="width:100%;margin-top:14px">Log in</button>
+          <p class="note">New here? <button class="link" type="button" data-auth="signup">Create an account</button></p>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- APP (page 2 onward) -->
+  <div id="app" hidden>
+    <nav class="tabs" role="tablist" aria-label="TradeDesk sections">
+      <button role="tab" data-view="quote">New quote</button>
+      <button role="tab" data-view="documents">Documents</button>
+      <button role="tab" data-view="deals">Deals</button>
+      <button role="tab" data-view="dashboard">Dashboard</button>
+      <button role="tab" data-view="profile">Company profile</button>
+    </nav>
+
+    <section id="view-quote">
+      <div class="page-head">
+        <div><h2>New quote</h2><p>Type your customer and product. The charges and price update as you go.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="btn-example" type="button">Fill example</button>
+          <button class="btn" id="btn-reset" type="button">New blank quote</button>
+        </div>
+      </div>
+      <div class="banner" id="profile-banner" hidden>Add your address and bank details so they appear on your documents. <button class="link" type="button" data-view="profile">Open company profile</button></div>
+      <div class="bench">
+        <form class="form" id="form" onsubmit="return false">
+          <fieldset>
+            <legend>Customer</legend>
+            <div class="grid">
+              <div class="field full"><label for="custName">Customer company name</label><input id="custName" type="text" autocomplete="off" placeholder="Al Noor Auto Spares LLC"></div>
+              <div class="field full"><label for="custAddr">Customer address</label><input id="custAddr" type="text" autocomplete="off" placeholder="Naif Road, Deira, Dubai"></div>
+              <div class="field"><label for="custCountry">Country</label><input id="custCountry" type="text" autocomplete="off" placeholder="UAE"></div>
+              <div class="field"><label for="custContact">Contact person</label><input id="custContact" type="text" autocomplete="off" placeholder="Faisal Khan"></div>
+              <div class="field"><label for="payment">Payment terms</label>
+                <select id="payment">
+                  <option>30% advance, 70% against copy of bill of lading</option>
+                  <option>100% advance by telegraphic transfer</option>
+                  <option>Irrevocable letter of credit at sight</option>
+                  <option>50% advance, 50% before dispatch</option>
+                </select></div>
+              <div class="field"><label for="validity">Quote valid for (days)</label><input id="validity" type="number" inputmode="numeric" min="1"></div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Product</legend>
+            <div class="grid">
+              <div class="field full"><label for="product">Description</label><input id="product" type="text" autocomplete="off" placeholder="Brake pad set, ceramic, 4 pcs per set"></div>
+              <div class="field"><label for="hs">HS code</label><input id="hs" type="text" autocomplete="off" placeholder="8708.30"></div>
+              <div class="field"><label for="unit">Unit</label>
+                <select id="unit"><option>sets</option><option>pcs</option><option>kg</option><option>metres</option></select></div>
+              <div class="field"><label for="qty">Quantity</label><input id="qty" type="number" inputmode="decimal" min="0" placeholder="2000"></div>
+              <div class="field"><label for="unitCost">Your cost per unit (₹)</label><input id="unitCost" type="number" inputmode="decimal" min="0" placeholder="640"></div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Shipment and packing</legend>
+            <div class="grid">
+              <div class="field"><label for="pol">Port of loading</label><input id="pol" type="text" autocomplete="off"></div>
+              <div class="field"><label for="pod">Port of discharge</label><input id="pod" type="text" autocomplete="off"></div>
+              <div class="field"><label for="perCarton">Units per carton</label><input id="perCarton" type="number" inputmode="numeric" min="1" placeholder="20"></div>
+              <div class="field"><label for="cbm">Volume per carton (m³)</label><input id="cbm" type="number" inputmode="decimal" min="0" step="0.005" placeholder="0.045"></div>
+              <div class="field"><label for="grossKg">Gross weight per carton (kg)</label><input id="grossKg" type="number" inputmode="decimal" min="0" step="0.5" placeholder="26"></div>
+              <div class="field"><label for="netKg">Net weight per carton (kg)</label><input id="netKg" type="number" inputmode="decimal" min="0" step="0.5" placeholder="24"></div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Charges and margin</legend>
+            <div class="est">
+              <button class="btn primary small" id="btn-estimate" type="button">Estimate charges for me</button>
+              <span id="est-note">Fills packing, clearance and freight from your quantity and cartons using sample rates. Replace them with your own forwarder's quote.</span>
+            </div>
+            <div class="grid">
+              <div class="field"><label for="packing">Packing and inland transport, total (₹)</label><input id="packing" type="number" inputmode="decimal" min="0"></div>
+              <div class="field"><label for="clearance">Export clearance and port charges, total (₹)</label><input id="clearance" type="number" inputmode="decimal" min="0"></div>
+              <div class="field"><label for="freight">Sea freight, total (₹)</label><input id="freight" type="number" inputmode="decimal" min="0"></div>
+              <div class="field"><label for="insPct">Insurance rate (% of insured value)</label><input id="insPct" type="number" inputmode="decimal" min="0" step="0.05"></div>
+              <div class="field"><label for="margin">Your margin on cost (%)</label><input id="margin" type="number" inputmode="decimal" min="0" step="0.5"></div>
+              <div class="field"><label for="incoterm">Quote terms</label>
+                <select id="incoterm"><option value="FOB">FOB (you stop at the port)</option><option value="CIF">CIF (you include freight and insurance)</option></select></div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Currency and destination duty</legend>
+            <div class="grid">
+              <div class="field"><label for="cur">Quote currency</label>
+                <select id="cur"><option>USD</option><option>AED</option><option>INR</option></select></div>
+              <div class="field"><label for="usdinr">₹ per US$ (enter today's rate)</label><input id="usdinr" type="number" inputmode="decimal" min="0" step="0.05" placeholder="e.g. 88"></div>
+              <div class="field"><label for="dutyPct">Import duty at destination (%)</label><input id="dutyPct" type="number" inputmode="decimal" min="0" step="0.5"></div>
+              <div class="field"><label for="lead">Dispatch time (days after order)</label><input id="lead" type="number" inputmode="numeric" min="1"></div>
+            </div>
+            <p class="hint">AED is converted at the fixed 3.6725 per US$ peg. Duty is an estimate for the buyer. Confirm it against the HS code before you quote.</p>
+          </fieldset>
+        </form>
+
+        <aside class="summary">
+          <div class="card" id="summary"></div>
+          <button class="btn primary" id="btn-generate" type="button">Generate documents →</button>
+          <button class="btn" id="btn-copy" type="button">Copy WhatsApp message</button>
+        </aside>
+      </div>
+      <div class="mbar">
+        <div><div class="sub">Quote total</div><div class="t num" id="mbar-total">–</div></div>
+        <button class="btn primary" id="btn-generate-m" type="button">Generate documents →</button>
+      </div>
+    </section>
+
+    <section id="view-documents" hidden>
+      <div class="page-head">
+        <div><h2>Documents</h2><p>Built from your quote and company profile. Change the quote and these update.</p></div>
+        <button class="btn" data-view="quote" type="button">← Edit quote</button>
+      </div>
+      <div class="doc-tabs" id="doc-tabs">
+        <button type="button" data-doc="pi" aria-pressed="true">Proforma invoice</button>
+        <button type="button" data-doc="ci" aria-pressed="false">Commercial invoice</button>
+        <button type="button" data-doc="pl" aria-pressed="false">Packing list</button>
+      </div>
+      <div class="desk"><div class="paper" id="paper"></div></div>
+      <p class="hint">PDF download and sending by email or WhatsApp are coming. For now, use the copy button on the quote page for the message.</p>
+    </section>
+
+    <section id="view-deals" hidden>
+      <div class="page-head"><div><h2>Deals</h2><p>Each quote you generate is saved here as Quoted. Move it along as the deal progresses.</p></div></div>
+      <div class="chips" id="chips"></div>
+      <div class="card"><div class="tablewrap">
+        <table class="deals">
+          <thead><tr><th>Deal</th><th>Customer</th><th>Product</th><th class="r">Value (₹)</th><th>Age</th><th>Status</th><th></th></tr></thead>
+          <tbody id="deal-rows"></tbody>
+        </table>
+      </div></div>
+    </section>
+
+    <section id="view-dashboard" hidden>
+      <div class="page-head"><div><h2>Dashboard</h2><p>Where your export business stands today.</p></div></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="two">
+        <div class="card"><h3>Pipeline</h3><div id="pipeline" style="margin-top:12px"></div></div>
+        <div class="card"><h3>Do next</h3><ul class="actions" id="actions"></ul></div>
+      </div>
+    </section>
+
+    <section id="view-profile" hidden>
+      <div class="page-head"><div><h2>Company profile</h2><p>These details print on your quotations and invoices.</p></div></div>
+      <form class="card" id="form-profile" onsubmit="return false">
+        <div class="grid">
+          <div class="field"><label for="pf-company">Company name</label><input id="pf-company" type="text" autocomplete="organization"></div>
+          <div class="field"><label for="pf-name">Contact name</label><input id="pf-name" type="text" autocomplete="name"></div>
+          <div class="field"><label for="pf-email">Email (your login)</label><input id="pf-email" type="email" readonly></div>
+          <div class="field"><label for="pf-phone">Phone or WhatsApp</label><input id="pf-phone" type="tel" autocomplete="tel"></div>
+          <div class="field full"><label for="pf-address">Company address</label><input id="pf-address" type="text" autocomplete="street-address" placeholder="Plot, area, city, state, PIN"></div>
+          <div class="field"><label for="pf-iec">IEC code</label><input id="pf-iec" type="text" autocapitalize="characters"></div>
+          <div class="field"><label for="pf-gstin">GSTIN</label><input id="pf-gstin" type="text" autocapitalize="characters"></div>
+          <div class="field full"><label for="pf-bank">Bank details for invoices</label><input id="pf-bank" type="text" placeholder="Bank, branch, account number, SWIFT code"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn primary" id="btn-save-profile" type="button">Save profile</button>
+          <button class="btn danger" id="btn-delete-acct" type="button">Delete my account</button>
+        </div>
+        <p class="note" id="storage-note"></p>
+      </form>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>© VYAPEXA. Trade without borders.</span>
+    <span>Questions or pilot requests: <a href="mailto:hello@vyapexa.com">hello@vyapexa.com</a></span>
+  </footer>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Optional: paste a form-collection address here (for example from Formspree) to receive each sign-up by email.
+     Passwords are never sent. Leave empty to keep everything on the visitor's own device. */
+  var SIGNUP_ENDPOINT = '';
+
+  var AED_PEG = 3.6725;
+  var STATUSES = ['Quoted', 'Negotiating', 'Ordered', 'Shipped', 'Paid'];
+  var APP_VIEWS = ['quote', 'documents', 'deals', 'dashboard', 'profile'];
+  var AUTH_VIEWS = ['signup', 'login'];
+  /* Sample rates used by "Estimate charges". Replace with real forwarder and clearing agent rates. */
+  var RATES = { packPerCarton: 75, packMin: 8000, clearance: 15000, freightPerCbm: 3500, minCbm: 1 };
+  var FIELDS = ['custName', 'custAddr', 'custCountry', 'custContact', 'payment', 'validity', 'product', 'hs', 'unit', 'qty', 'unitCost',
+    'pol', 'pod', 'perCarton', 'cbm', 'grossKg', 'netKg', 'packing', 'clearance', 'freight', 'insPct', 'margin', 'incoterm',
+    'cur', 'usdinr', 'dutyPct', 'lead'];
+  var DEFAULTS = { validity: '15', margin: '15', incoterm: 'FOB', cur: 'USD', dutyPct: '5', lead: '21', insPct: '0.3', unit: 'sets',
+    pol: 'Nhava Sheva (JNPT), India', pod: 'Jebel Ali, UAE', custCountry: 'UAE' };
+  var EXAMPLE = { custName: 'Al Noor Auto Spares LLC', custAddr: 'Naif Road, Deira, Dubai', custCountry: 'UAE', custContact: 'Faisal Khan',
+    product: 'Brake pad set, ceramic, 4 pcs per set', hs: '8708.30', unit: 'sets', qty: '2000', unitCost: '640', perCarton: '20', cbm: '0.045',
+    grossKg: '26', netKg: '24', margin: '18', incoterm: 'CIF', cur: 'USD', usdinr: '88', dutyPct: '5', lead: '21', insPct: '0.3' };
+
+  var S = { acct: null, deals: [], doc: 'pi', filter: 'All', curNo: 1001, last: null, auth: 'signup' };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(id) { var v = parseFloat($(id).value); return isFinite(v) && v >= 0 ? v : 0; }
+  function txt(id) { return $(id).value.trim(); }
+  function inr(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+  function plain(n, d) { return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function money(n, cur) { return cur === 'INR' ? inr(n) : cur + ' ' + plain(n, 2); }
+  function today() { return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 2800);
+  }
+
+  /* ---------- storage (this device only) ---------- */
+  var store = {
+    ok: true,
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { store.ok = false; return false; } },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  };
+  (function () { try { localStorage.setItem('vx.t', '1'); localStorage.removeItem('vx.t'); } catch (e) { store.ok = false; } })();
+  function accounts() { return store.get('vx.accounts') || {}; }
+  function saveAcct() { var a = accounts(); a[S.acct.email] = S.acct; return store.set('vx.accounts', a); }
+  function saveDeals() { return store.set('vx.deals.' + S.acct.email, S.deals); }
+
+  /* ---------- password hashing ---------- */
+  function toB64(buf) { var a = new Uint8Array(buf), s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+  function fromB64(b) { var s = atob(b), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function derive(pw, salt) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']).then(function (k) {
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: fromB64(salt), iterations: 150000, hash: 'SHA-256' }, k, 256);
+    }).then(toB64);
+  }
+  function canHash() { return !!(window.crypto && crypto.subtle && crypto.getRandomValues); }
+
+  /* ---------- auth ---------- */
+  function showAuth(which) {
+    S.auth = which;
+    $('form-signup').hidden = which !== 'signup';
+    $('form-login').hidden = which !== 'login';
+    Array.prototype.forEach.call(document.querySelectorAll('.switch button'), function (b) {
+      b.setAttribute('aria-selected', b.getAttribute('data-auth') === which ? 'true' : 'false');
+    });
+  }
+  function setErr(id, msg) { $(id).textContent = msg || ''; }
+  function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+
+  function signup(e) {
+    e.preventDefault(); setErr('su-err', '');
+    var p = {
+      name: $('su-name').value.trim(), company: $('su-company').value.trim(), phone: $('su-phone').value.trim(),
+      city: $('su-city').value.trim(), iec: $('su-iec').value.trim().toUpperCase(), gstin: $('su-gst').value.trim().toUpperCase(),
+      address: '', bank: ''
+    };
+    var email = $('su-email').value.trim().toLowerCase(), pw = $('su-pass').value;
+    if (!p.name || !p.company || !p.phone) return setErr('su-err', 'Enter your name, company name and phone number.');
+    if (!validEmail(email)) return setErr('su-err', 'Enter a valid email address.');
+    if (pw.length < 8) return setErr('su-err', 'Use a password with at least 8 characters.');
+    if (!store.ok) return setErr('su-err', 'Your browser is blocking storage, so an account cannot be saved. Turn off private browsing and try again.');
+    if (!canHash()) return setErr('su-err', 'This browser cannot create accounts securely. Open the page in Safari or Chrome over https.');
+    if (accounts()[email]) return setErr('su-err', 'An account with this email already exists on this device. Log in instead.');
+    $('su-btn').disabled = true;
+    var salt = toB64(crypto.getRandomValues(new Uint8Array(16)));
+    derive(pw, salt).then(function (hash) {
+      var acct = { email: email, profile: p, salt: salt, hash: hash, nextNo: 1001, created: new Date().toISOString() };
+      var a = accounts(); a[email] = acct;
+      if (!store.set('vx.accounts', a)) throw new Error('store');
+      sendLead(email, p);
+      startSession(acct);
+      toast('Account created. Welcome, ' + p.name.split(' ')[0] + '.');
+      go('quote');
+    }).catch(function () { setErr('su-err', 'Could not create the account. Try again.'); })
+      .then(function () { $('su-btn').disabled = false; });
+  }
+  function sendLead(email, p) {
+    if (!SIGNUP_ENDPOINT) return;
+    try {
+      fetch(SIGNUP_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ email: email, name: p.name, company: p.company, phone: p.phone, city: p.city, iec: p.iec, gstin: p.gstin, source: 'vyapexa.com' }) }).catch(function () {});
+    } catch (e) { /* ignore */ }
+  }
+  function login(e) {
+    e.preventDefault(); setErr('li-err', '');
+    var email = $('li-email').value.trim().toLowerCase(), pw = $('li-pass').value;
+    var acct = accounts()[email];
+    if (!canHash()) return setErr('li-err', 'This browser cannot log in securely. Open the page in Safari or Chrome over https.');
+    if (!acct) return setErr('li-err', 'Email or password is incorrect, or this account was made on another device.');
+    $('li-btn').disabled = true;
+    derive(pw, acct.salt).then(function (hash) {
+      if (hash !== acct.hash) return setErr('li-err', 'Email or password is incorrect, or this account was made on another device.');
+      startSession(acct); $('li-pass').value = ''; go('quote');
+    }).catch(function () { setErr('li-err', 'Could not log in. Try again.'); })
+      .then(function () { $('li-btn').disabled = false; });
+  }
+  function startSession(acct) {
+    S.acct = acct; store.set('vx.session', acct.email);
+    S.deals = store.get('vx.deals.' + acct.email) || [];
+    S.curNo = acct.nextNo; S.filter = 'All'; S.doc = 'pi';
+    var draft = store.get('vx.draft.' + acct.email);
+    resetForm();
+    if (draft && draft.form) { setForm(draft.form); if (draft.curNo) S.curNo = draft.curNo; }
+    fillProfileForm(); renderAll();
+  }
+  function logout() {
+    store.del('vx.session'); S.acct = null; S.deals = []; S.last = null;
+    ['su-pass', 'li-pass'].forEach(function (id) { $(id).value = ''; });
+    go('login');
+  }
+
+  /* ---------- quote form ---------- */
+  function getForm() { var o = {}; FIELDS.forEach(function (id) { o[id] = $(id).value; }); return o; }
+  function setForm(o) { FIELDS.forEach(function (id) { if (o[id] != null) $(id).value = o[id]; }); }
+  function resetForm() {
+    FIELDS.forEach(function (id) { var el = $(id); el.value = DEFAULTS[id] != null ? DEFAULTS[id] : (el.tagName === 'SELECT' ? el.options[0].value : ''); });
+    $('est-note').textContent = 'Fills packing, clearance and freight from your quantity and cartons using sample rates. Replace them with your own forwarder\'s quote.';
+  }
+  var draftTimer;
+  function saveDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () { if (S.acct) store.set('vx.draft.' + S.acct.email, { form: getForm(), curNo: S.curNo }); }, 400);
+  }
+
+  function calc() {
+    var q = num('qty'), rate = num('usdinr'), cur = $('cur').value;
+    var c = { qty: q, cur: cur, rate: rate, unit: $('unit').value, incoterm: $('incoterm').value };
+    c.productCost = q * num('unitCost'); c.packing = num('packing'); c.clearance = num('clearance'); c.freight = num('freight');
+    c.costBase = c.productCost + c.packing + c.clearance;
+    c.marginPct = num('margin'); c.marginAmt = c.costBase * c.marginPct / 100; c.fob = c.costBase + c.marginAmt;
+    c.ins = (c.fob + c.freight) * 1.1 * num('insPct') / 100;
+    c.cif = c.fob + c.freight + c.ins;
+    c.total = c.incoterm === 'CIF' ? c.cif : c.fob;
+    c.dutyPct = num('dutyPct'); c.duty = c.cif * c.dutyPct / 100; c.landed = c.cif + c.duty;
+    c.profitPct = c.total > 0 ? c.marginAmt / c.total * 100 : 0;
+    c.cartons = Math.ceil(q / Math.max(num('perCarton'), 1));
+    c.gross = c.cartons * num('grossKg'); c.net = c.cartons * num('netKg'); c.vol = c.cartons * num('cbm');
+    c.ready = q > 0 && num('unitCost') > 0 && (cur === 'INR' || rate > 0);
+    return c;
+  }
+  function conv(v, c) {
+    if (c.cur === 'USD') return v / (c.rate || 1);
+    if (c.cur === 'AED') return v / (c.rate || 1) * AED_PEG;
+    return v;
+  }
+
+  function estimateCharges() {
+    var q = num('qty'), per = num('perCarton');
+    if (!q || !per) { toast('Enter the quantity and units per carton first.'); return; }
+    var cartons = Math.ceil(q / per);
+    var cbm = Math.max(cartons * num('cbm'), RATES.minCbm);
+    var pack = Math.max(RATES.packMin, cartons * RATES.packPerCarton);
+    var freight = cbm * RATES.freightPerCbm;
+    $('packing').value = Math.round(pack); $('clearance').value = RATES.clearance; $('freight').value = Math.round(freight);
+    if (!$('insPct').value) $('insPct').value = DEFAULTS.insPct;
+    $('est-note').textContent = 'Estimated for ' + cartons + ' cartons and ' + plain(cbm, 2) + ' m³ with sample rates: packing and inland ' + inr(RATES.packPerCarton) + ' per carton (minimum ' + inr(RATES.packMin) + '), clearance and port ' + inr(RATES.clearance) + ', sea freight ' + inr(RATES.freightPerCbm) + ' per m³. Replace with your forwarder\'s quote.';
+    update(); toast('Charges estimated. Replace them with real quotes.');
+  }
+
+  function renderSummary() {
+    var c = calc(); S.last = c;
+    var box = $('summary');
+    if (!c.ready) {
+      var why = !c.qty || !num('unitCost') ? 'Enter the quantity and your cost per unit to see the price.' : 'Enter today\'s ₹ per US$ rate to see the price in ' + c.cur + '.';
+      box.innerHTML = '<div class="sub">Quote total</div><div class="total num">–</div><p class="empty">' + esc(why) + '</p>';
+      $('mbar-total').textContent = '–'; return;
+    }
+    var cur = c.cur, cif = c.incoterm === 'CIF';
+    var unitPrice = conv(c.total, c) / c.qty;
+    var parts = [
+      { l: 'Product cost', v: c.productCost, col: 'var(--s1)' },
+      { l: 'Packing, clearance', v: c.packing + c.clearance, col: 'var(--s2)' },
+      { l: 'Freight, insurance', v: cif ? c.freight + c.ins : 0, col: 'var(--s3)' },
+      { l: 'Your margin', v: c.marginAmt, col: 'var(--s5)' }
+    ].filter(function (p) { return p.v > 0; });
+    var sum = parts.reduce(function (a, p) { return a + p.v; }, 0) || 1;
+    var bar = parts.map(function (p) { return '<i style="width:' + (p.v / sum * 100).toFixed(2) + '%;background:' + p.col + '"></i>'; }).join('');
+    var legend = parts.map(function (p) { return '<span style="--c:' + p.col + '">' + p.l + '</span>'; }).join('');
+    var rows = '<tr><td>Product cost</td><td>' + inr(c.productCost) + '</td></tr>' +
+      '<tr><td>Packing and inland transport</td><td>' + inr(c.packing) + '</td></tr>' +
+      '<tr><td>Export clearance and port charges</td><td>' + inr(c.clearance) + '</td></tr>' +
+      '<tr><td>Your margin (' + c.marginPct + '%)</td><td>' + inr(c.marginAmt) + '</td></tr>' +
+      '<tr class="sum"><td>FOB value</td><td>' + inr(c.fob) + '</td></tr>';
+    if (cif) rows += '<tr><td>Sea freight</td><td>' + inr(c.freight) + '</td></tr>' +
+      '<tr><td>Insurance (110% of value)</td><td>' + inr(c.ins) + '</td></tr>' +
+      '<tr class="sum"><td>CIF value</td><td>' + inr(c.cif) + '</td></tr>';
+    var thin = c.profitPct < 8;
+    box.innerHTML =
+      '<div class="sub">Quote total, ' + (cif ? 'CIF' : 'FOB') + ' ' + esc(txt('pod') || 'destination') + '</div>' +
+      '<div class="total num">' + esc(money(conv(c.total, c), cur)) + '</div>' +
+      '<div class="sub num">' + esc(money(unitPrice, cur)) + ' per ' + esc(c.unit.replace(/s$/, '')) + ' · ' + plain(c.qty, 0) + ' ' + esc(c.unit) + '</div>' +
+      '<div style="margin:14px 0 4px"><div class="bar">' + bar + '</div><div class="legend">' + legend + '</div></div>' +
+      '<table class="rows num">' + rows + '</table>' +
+      '<div class="profit" style="margin-top:14px"><span>Your profit</span><b class="num">' + inr(c.marginAmt) + '</b>' +
+      '<span class="muted">Share of selling price</span><span class="num">' + c.profitPct.toFixed(1) + '%</span>' +
+      (thin ? '<div class="warnline">Thin margin. A small cost change could erase it.</div>' : '') + '</div>' +
+      '<table class="rows num" style="margin-top:12px">' +
+      '<tr class="dim"><td>Buyer pays duty at ' + c.dutyPct + '% (estimate)</td><td>' + inr(c.duty) + '</td></tr>' +
+      '<tr><td>Buyer\'s landed cost (estimate)</td><td>' + esc(money(conv(c.landed, c), cur)) + '</td></tr></table>';
+    $('mbar-total').textContent = money(conv(c.total, c), cur);
+  }
+
+  /* ---------- documents ---------- */
+  function prof() { return S.acct ? S.acct.profile : { company: '', address: '', iec: '', gstin: '', bank: '' }; }
+  function cust() {
+    return { name: txt('custName') || 'Customer name', addr: txt('custAddr'), country: txt('custCountry'), contact: txt('custContact') };
+  }
+  function docNo(prefix) { return prefix + '-' + new Date().getFullYear() + '-' + S.curNo; }
+  function header(title, no, extra) {
+    var p = prof(), ids = [];
+    if (p.iec) ids.push('IEC ' + esc(p.iec)); if (p.gstin) ids.push('GSTIN ' + esc(p.gstin));
+    return '<div class="ph"><div><div class="co">' + esc(p.company) + '</div><small>' + esc(p.address || 'Add your address in Company profile') + (ids.length ? '<br>' + ids.join(' · ') : '') + '</small></div>' +
+      '<div style="text-align:right"><h3>' + title + '</h3><div class="mono">' + esc(no) + '</div><div class="mono">' + today() + '</div>' + (extra || '') + '</div></div>';
+  }
+  function parties() {
+    var p = prof(), b = cust();
+    var buyer = esc(b.name) + (b.addr ? '<br>' + esc(b.addr) : '') + (b.country ? '<br>' + esc(b.country) : '') + (b.contact ? '<br>Attn: ' + esc(b.contact) : '');
+    return '<div class="meta"><div><h4>Exporter</h4><p>' + esc(p.company) + (p.city ? '<br>' + esc(p.city) + ', India' : '') + '</p></div><div><h4>Buyer</h4><p>' + buyer + '</p></div></div>';
+  }
+  function itemsTable(c) {
+    var fobUnit = c.qty > 0 ? conv(c.fob, c) / c.qty : 0;
+    var t = '<table><thead><tr><th>Description</th><th>HS code</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>' +
+      '<tr><td>' + esc(txt('product') || 'Product description') + '</td><td class="mono">' + esc(txt('hs')) + '</td><td class="r">' + plain(c.qty, 0) + ' ' + esc(c.unit) + '</td><td class="r">' + plain(fobUnit, 2) + '</td><td class="r">' + plain(conv(c.fob, c), 2) + '</td></tr>';
+    if (c.incoterm === 'CIF') {
+      t += '<tr><td colspan="4">Sea freight to ' + esc(txt('pod')) + '</td><td class="r">' + plain(conv(c.freight, c), 2) + '</td></tr>' +
+        '<tr><td colspan="4">Marine insurance</td><td class="r">' + plain(conv(c.ins, c), 2) + '</td></tr>';
+    }
+    return t + '<tr class="tot"><td colspan="4">Total (' + c.cur + ', ' + c.incoterm + ' ' + esc(txt('pod')) + ')</td><td class="r">' + plain(conv(c.total, c), 2) + '</td></tr></tbody></table>';
+  }
+  function bankLine() { var b = prof().bank; return b ? '<div><b>Bank:</b> ' + esc(b) + '</div>' : ''; }
+  function renderDoc() {
+    var c = S.last || calc(), d = S.doc, html = '';
+    if (!c.ready) {
+      $('paper').innerHTML = '<p style="margin:0;color:var(--paper-mute)">Fill in the quote first. Documents appear here once the price is worked out.</p>';
+    } else {
+      if (d === 'pi') {
+        html = header('Proforma invoice', docNo('PI'), '<div class="mono">Valid ' + num('validity') + ' days</div>') + parties() + itemsTable(c) +
+          '<div class="terms"><div><b>Payment:</b> ' + esc($('payment').value) + '</div>' +
+          '<div><b>Dispatch:</b> within ' + num('lead') + ' days of order confirmation</div>' +
+          '<div><b>Port of loading:</b> ' + esc(txt('pol')) + ' · <b>Port of discharge:</b> ' + esc(txt('pod')) + '</div>' +
+          '<div><b>Country of origin:</b> India</div>' + bankLine() + '</div><div class="sign"><div>Authorised signatory</div></div>';
+      } else if (d === 'ci') {
+        html = header('Commercial invoice', docNo('CI'), '<div class="mono">Ref: ' + esc(docNo('PI')) + '</div>') + parties() +
+          '<div class="meta"><div><h4>Shipment</h4><p>' + esc(txt('pol')) + ' to ' + esc(txt('pod')) + '</p></div><div><h4>Terms</h4><p>' + c.incoterm + ' ' + esc(txt('pod')) + '<br>Country of origin: India</p></div></div>' + itemsTable(c) +
+          '<div class="terms"><div><b>Packages:</b> ' + c.cartons + ' cartons · <b>Gross weight:</b> ' + plain(c.gross, 1) + ' kg · <b>Net weight:</b> ' + plain(c.net, 1) + ' kg</div>' +
+          '<div><b>Payment:</b> ' + esc($('payment').value) + '</div>' + bankLine() +
+          '<div style="margin-top:8px">We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</div></div><div class="sign"><div>Authorised signatory</div></div>';
+      } else {
+        var b = cust(), per = num('perCarton') || 1, short = b.name.split(' ').slice(0, 2).join(' ').toUpperCase();
+        html = header('Packing list', docNo('PL'), '<div class="mono">Invoice: ' + esc(docNo('CI')) + '</div>') + parties() +
+          '<div class="meta"><div><h4>Shipping marks</h4><p class="mono">' + esc(short) + '<br>' + esc((txt('pod').split(',')[0] || '').toUpperCase()) + '<br>C/NO. 1-' + c.cartons + '</p></div>' +
+          '<div><h4>Shipment</h4><p>' + esc(txt('pol')) + ' to ' + esc(txt('pod')) + '</p></div></div>' +
+          '<table><thead><tr><th>Carton nos.</th><th>Description</th><th class="r">Qty / carton</th><th class="r">Cartons</th><th class="r">Total qty</th><th class="r">Net kg</th><th class="r">Gross kg</th><th class="r">m³</th></tr></thead><tbody>' +
+          '<tr><td class="mono">1-' + c.cartons + '</td><td>' + esc(txt('product')) + '</td><td class="r">' + per + '</td><td class="r">' + c.cartons + '</td><td class="r">' + plain(c.qty, 0) + ' ' + esc(c.unit) + '</td><td class="r">' + plain(c.net, 1) + '</td><td class="r">' + plain(c.gross, 1) + '</td><td class="r">' + plain(c.vol, 3) + '</td></tr>' +
+          '<tr class="tot"><td colspan="3">Total</td><td class="r">' + c.cartons + '</td><td class="r">' + plain(c.qty, 0) + '</td><td class="r">' + plain(c.net, 1) + '</td><td class="r">' + plain(c.gross, 1) + '</td><td class="r">' + plain(c.vol, 3) + '</td></tr></tbody></table>' +
+          '<div class="terms"><div>Goods are packed in export-worthy cartons, palletised where required.</div></div><div class="sign"><div>Authorised signatory</div></div>';
+      }
+      $('paper').innerHTML = html;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('#doc-tabs button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-doc') === d ? 'true' : 'false');
+    });
+  }
+
+  /* ---------- deals and dashboard ---------- */
+  function age(d) { return Math.max(0, Math.floor((Date.now() - new Date(d.created).getTime()) / 86400000)); }
+  function renderDeals() {
+    var filters = ['All'].concat(STATUSES);
+    $('chips').innerHTML = filters.map(function (f) {
+      var n = f === 'All' ? S.deals.length : S.deals.filter(function (d) { return d.status === f; }).length;
+      return '<button type="button" data-f="' + f + '" aria-pressed="' + (S.filter === f) + '">' + f + ' · ' + n + '</button>';
+    }).join('');
+    var list = S.deals.filter(function (d) { return S.filter === 'All' || d.status === S.filter; });
+    if (!list.length) {
+      $('deal-rows').innerHTML = '<tr><td colspan="7" class="muted" style="padding:20px">' + (S.deals.length ? 'No deals at this stage yet.' : 'No deals yet. Generate documents from a quote and it appears here.') + '</td></tr>';
+      return;
+    }
+    $('deal-rows').innerHTML = list.map(function (d) {
+      var opts = STATUSES.map(function (s) { return '<option' + (s === d.status ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+      var a = age(d);
+      return '<tr><td class="mono">Q-' + d.no + '</td><td>' + esc(d.buyer) + '</td><td>' + esc(d.product) + '</td><td class="r">' + Math.round(d.inr).toLocaleString('en-IN') + '</td><td>' + (a === 0 ? 'Today' : a + 'd') + '</td>' +
+        '<td><select data-no="' + d.no + '" aria-label="Status of Q-' + d.no + '">' + opts + '</select></td>' +
+        '<td style="white-space:nowrap"><button class="btn small" type="button" data-open="' + d.no + '">Open</button> <button class="btn small danger" type="button" data-del="' + d.no + '">Delete</button></td></tr>';
+    }).join('');
+  }
+  function sumBy(fn) { return S.deals.filter(fn).reduce(function (a, d) { return a + d.inr; }, 0); }
+  function tile(k, v) { return '<div class="tile"><div class="k">' + k + '</div><div class="v num">' + v + '</div></div>'; }
+  function renderDashboard() {
+    var open = function (d) { return d.status !== 'Paid'; };
+    $('tiles').innerHTML = tile('Open deals', S.deals.filter(open).length) + tile('Open value', inr(sumBy(open))) +
+      tile('Awaiting payment', inr(sumBy(function (d) { return d.status === 'Shipped'; }))) + tile('Paid to date', inr(sumBy(function (d) { return d.status === 'Paid'; })));
+    var colors = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)'], total = S.deals.length;
+    if (!total) { $('pipeline').innerHTML = '<p class="empty">No deals yet. Your pipeline appears after your first quote.</p>'; }
+    else {
+      $('pipeline').innerHTML = '<div class="bar" style="height:18px">' + STATUSES.map(function (s, i) {
+        var n = S.deals.filter(function (d) { return d.status === s; }).length;
+        return n ? '<i style="width:' + (n / total * 100) + '%;background:' + colors[i] + '"></i>' : '';
+      }).join('') + '</div><div class="legend" style="margin-top:10px">' + STATUSES.map(function (s, i) {
+        var n = S.deals.filter(function (d) { return d.status === s; }).length;
+        return '<span style="--c:' + colors[i] + '">' + s + ' ' + n + '</span>';
+      }).join('') + '</div>';
+    }
+    var acts = [];
+    S.deals.forEach(function (d) {
+      var a = age(d);
+      if (d.status === 'Quoted' && a >= 5) acts.push({ w: true, h: 'Follow up with ' + d.buyer, s: 'Q-' + d.no + ' was quoted ' + a + ' days ago.' });
+      if (d.status === 'Shipped') acts.push({ w: true, h: 'Chase payment from ' + d.buyer, s: 'Q-' + d.no + ' has shipped. ' + inr(d.inr) + ' is due.' });
+      if (d.status === 'Ordered') acts.push({ w: false, h: 'Book freight for Q-' + d.no, s: d.buyer + ' has confirmed the order.' });
+      if (d.status === 'Negotiating') acts.push({ w: false, h: 'Send a revised price to ' + d.buyer, s: 'Q-' + d.no + ' is under negotiation.' });
+    });
+    $('actions').innerHTML = acts.length ? acts.slice(0, 6).map(function (a) {
+      return '<li class="' + (a.w ? 'w' : '') + '"><b>' + esc(a.h) + '</b><span class="muted">' + esc(a.s) + '</span></li>';
+    }).join('') : '<li class="muted">Nothing needs attention.</li>';
+  }
+
+  /* ---------- profile ---------- */
+  function fillProfileForm() {
+    var p = prof(); if (!S.acct) return;
+    $('pf-company').value = p.company || ''; $('pf-name').value = p.name || ''; $('pf-email').value = S.acct.email;
+    $('pf-phone').value = p.phone || ''; $('pf-address').value = p.address || ''; $('pf-iec').value = p.iec || '';
+    $('pf-gstin').value = p.gstin || ''; $('pf-bank').value = p.bank || '';
+    $('who-name').textContent = p.company || S.acct.email;
+    $('profile-banner').hidden = !!(p.address && p.bank);
+  }
+  function saveProfile() {
+    var p = S.acct.profile;
+    p.company = txtv('pf-company') || p.company; p.name = txtv('pf-name'); p.phone = txtv('pf-phone'); p.address = txtv('pf-address');
+    p.iec = txtv('pf-iec').toUpperCase(); p.gstin = txtv('pf-gstin').toUpperCase(); p.bank = txtv('pf-bank');
+    if (saveAcct()) toast('Profile saved'); else toast('Could not save. Your browser is blocking storage.');
+    fillProfileForm(); renderDoc();
+  }
+  function txtv(id) { return $(id).value.trim(); }
+  var armed = {};
+  function twoStep(btn, key, label, action) {
+    if (armed[key]) { clearTimeout(armed[key].t); var orig = armed[key].label; delete armed[key]; btn.textContent = orig; action(); return; }
+    armed[key] = { label: label, t: setTimeout(function () { btn.textContent = label; delete armed[key]; }, 4000) };
+    btn.textContent = 'Tap again to confirm';
+  }
+  function deleteAccount() {
+    var email = S.acct.email, a = accounts(); delete a[email]; store.set('vx.accounts', a);
+    store.del('vx.deals.' + email); store.del('vx.draft.' + email); store.del('vx.session');
+    S.acct = null; S.deals = []; toast('Account and data deleted from this device.'); go('signup');
+  }
+
+  /* ---------- actions ---------- */
+  function generate() {
+    var c = S.last;
+    if (!txt('custName')) { toast('Enter the customer name first.'); $('custName').focus(); return; }
+    if (!txt('product')) { toast('Enter the product description first.'); $('product').focus(); return; }
+    if (!c || !c.ready) { toast('Enter the quantity, your cost and the exchange rate first.'); $('qty').focus(); return; }
+    var rec = S.deals.filter(function (d) { return d.no === S.curNo; })[0];
+    var inrVal = c.total, product = txt('product').split(',')[0] + ', ' + plain(c.qty, 0) + ' ' + c.unit;
+    if (rec) { rec.buyer = txt('custName'); rec.product = product; rec.inr = inrVal; rec.form = getForm(); }
+    else {
+      S.deals.unshift({ no: S.curNo, buyer: txt('custName'), product: product, inr: inrVal, status: 'Quoted', created: new Date().toISOString(), form: getForm() });
+      if (S.curNo >= S.acct.nextNo) { S.acct.nextNo = S.curNo + 1; saveAcct(); }
+    }
+    saveDeals(); saveDraft(); renderDeals(); renderDashboard();
+    toast(rec ? 'Q-' + S.curNo + ' updated' : 'Q-' + S.curNo + ' saved as Quoted');
+    go('documents');
+  }
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta); toast(ok ? 'Message copied' : 'Copy not available here');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Message copied'); }, fallback);
+    else fallback();
+  }
+  function whatsapp() {
+    var c = S.last, b = cust();
+    if (!c || !c.ready) return null;
+    return 'Hello ' + (b.contact || b.name) + ',\n\nQuotation ' + docNo('PI') + ' from ' + prof().company + '\n' + txt('product') + '\n' +
+      plain(c.qty, 0) + ' ' + c.unit + ' at ' + money(conv(c.total, c) / c.qty, c.cur) + ' per ' + c.unit.replace(/s$/, '') + ' (' + c.incoterm + ' ' + txt('pod') + ')\n' +
+      'Total: ' + money(conv(c.total, c), c.cur) + '\nPayment: ' + $('payment').value + '\nDispatch within ' + num('lead') + ' days of order. Valid ' + num('validity') + ' days.\n\nRegards,\n' + (prof().name || prof().company);
+  }
+  function newQuote() { S.curNo = S.acct.nextNo; resetForm(); update(); saveDraft(); toast('New blank quote'); window.scrollTo(0, 0); }
+  function openDeal(no) {
+    var d = S.deals.filter(function (x) { return x.no === no; })[0]; if (!d) return;
+    resetForm(); setForm(d.form); S.curNo = d.no; update(); saveDraft(); go('quote');
+  }
+
+  /* ---------- routing ---------- */
+  function renderAll() { renderSummary(); renderDoc(); renderDeals(); renderDashboard(); }
+  function update() { renderSummary(); renderDoc(); saveDraft(); }
+  function go(view) {
+    var isApp = APP_VIEWS.indexOf(view) >= 0, isAuth = AUTH_VIEWS.indexOf(view) >= 0;
+    if (!isApp && !isAuth) view = S.acct ? 'quote' : 'signup';
+    if (isApp && !S.acct) view = 'login';
+    if (isAuth && S.acct) view = 'quote';
+    isApp = APP_VIEWS.indexOf(view) >= 0;
+    $('auth').hidden = isApp; $('app').hidden = !isApp; $('who').hidden = !isApp; $('tag').hidden = isApp ? true : false;
+    if (isApp) {
+      APP_VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== view; });
+      Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === view ? 'true' : 'false'); });
+      if (view === 'documents') renderDoc();
+      if (view === 'profile') fillProfileForm();
+    } else showAuth(view);
+    if (location.hash !== '#' + view) { try { history.replaceState(null, '', '#' + view); } catch (e) { location.hash = view; } }
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- wire up ---------- */
+  $('form-signup').addEventListener('submit', signup);
+  $('form-login').addEventListener('submit', login);
+  $('btn-logout').addEventListener('click', logout);
+  $('form').addEventListener('input', update);
+  $('form').addEventListener('change', update);
+  $('btn-estimate').addEventListener('click', estimateCharges);
+  $('btn-example').addEventListener('click', function () { resetForm(); setForm(EXAMPLE); update(); toast('Example loaded. Replace it with your own deal.'); });
+  $('btn-reset').addEventListener('click', newQuote);
+  $('btn-generate').addEventListener('click', generate);
+  $('btn-generate-m').addEventListener('click', generate);
+  $('btn-copy').addEventListener('click', function () { var m = whatsapp(); if (m) copyText(m); else toast('Fill in the quote first.'); });
+  $('btn-save-profile').addEventListener('click', saveProfile);
+  $('btn-delete-acct').addEventListener('click', function (e) { twoStep(e.currentTarget, 'acct', 'Delete my account', deleteAccount); });
+  $('doc-tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.doc = b.getAttribute('data-doc'); renderDoc(); });
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.filter = b.getAttribute('data-f'); renderDeals(); });
+  $('deal-rows').addEventListener('change', function (e) {
+    var s = e.target.closest('select'); if (!s) return;
+    S.deals.forEach(function (d) { if (String(d.no) === s.getAttribute('data-no')) d.status = s.value; });
+    saveDeals(); renderDeals(); renderDashboard(); toast('Status updated');
+  });
+  $('deal-rows').addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+    if (o) openDeal(Number(o.getAttribute('data-open')));
+    if (d) twoStep(d, 'del' + d.getAttribute('data-del'), 'Delete', function () {
+      var no = Number(d.getAttribute('data-del')); S.deals = S.deals.filter(function (x) { return x.no !== no; });
+      saveDeals(); renderDeals(); renderDashboard(); toast('Deal deleted');
+    });
+  });
+  document.addEventListener('click', function (e) {
+    var v = e.target.closest('[data-view]'); if (v) { go(v.getAttribute('data-view')); return; }
+    var a = e.target.closest('[data-auth]'); if (a) go(a.getAttribute('data-auth'));
+  });
+  window.addEventListener('hashchange', function () { go(location.hash.slice(1)); });
+
+  $('su-note').textContent = SIGNUP_ENDPOINT
+    ? 'By creating an account you agree that VYAPEXA may store your company details and contact you about your pilot.'
+    : 'Your account and quotes are saved in this browser on this device only. Nothing is sent to VYAPEXA.';
+  $('storage-note').textContent = SIGNUP_ENDPOINT ? '' : 'Your data is saved in this browser only. Clearing site data or switching devices removes it.';
+
+  resetForm();
+  var sess = store.get('vx.session'), a0 = sess && accounts()[sess];
+  if (a0) startSession(a0);
+  go(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
